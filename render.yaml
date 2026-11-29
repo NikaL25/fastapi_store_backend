@@ -1,15 +1,11 @@
 # ==============================================================================
 # Render Blueprint (render.yaml) — FastAPI Store Backend Repository
 # Repository: NikaL25/fastapi_store_backend (root directory IS backend)
-# Provisions:
-#   1. fastapi-shop-api   (Python FastAPI Backend Web Service)
-#   2. fastapi-shop-redis (Render Key Value — Redis-compatible cache & limiter)
+# Note: Redis is optional (app automatically uses thread-safe in-memory rate
+# limiting & caching when REDIS_URL is unset, avoiding Render's 1-free-KV limit).
 # ==============================================================================
 
 services:
-  # ----------------------------------------------------------------------------
-  # 1. FastAPI Production Backend Web Service
-  # ----------------------------------------------------------------------------
   - type: web
     name: fastapi-shop-api
     runtime: python
@@ -51,13 +47,6 @@ services:
       - key: CORS_ORIGINS
         value: https://fastapi-shop-web.onrender.com
 
-      # Redis URL injected automatically from the Key Value service below:
-      - key: REDIS_URL
-        fromService:
-          type: keyvalue
-          name: fastapi-shop-redis
-          property: connectionString
-
       - key: CELERY_ENABLED
         value: "false"
       - key: PAYPAL_MODE
@@ -66,12 +55,3 @@ services:
         value: USD
       - key: STORAGE_BACKEND
         value: cloudinary
-
-  # ----------------------------------------------------------------------------
-  # 2. Render Key Value (Managed Redis-compatible instance)
-  # ----------------------------------------------------------------------------
-  - type: keyvalue
-    name: fastapi-shop-redis
-    plan: free
-    maxmemoryPolicy: allkeys-lru
-    ipAllowList: []
