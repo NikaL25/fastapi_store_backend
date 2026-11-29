@@ -1,0 +1,99 @@
+# ==============================================================================
+# Render Blueprint (render.yaml) — FastAPI Shop Full-Stack Production Setup
+# Provisions automatically in one click:
+#   1. fastapi-shop-api   (Python FastAPI Backend Web Service)
+#   2. fastapi-shop-web   (Vue 3 Static Site + SPA Rewrite Rule)
+#   3. fastapi-shop-redis (Render Key Value — Redis-compatible cache & limiter)
+# External Cloud Database: Neon Serverless PostgreSQL (via DATABASE_URL)
+# ==============================================================================
+
+services:
+  # ----------------------------------------------------------------------------
+  # 1. FastAPI Production Backend Web Service
+  # ----------------------------------------------------------------------------
+  - type: web
+    name: fastapi-shop-api
+    runtime: python
+    rootDir: backend
+    plan: free
+    buildCommand: pip install --upgrade pip && pip install -r requirements.txt && alembic upgrade head
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT --proxy-headers
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.13.0
+      - key: APP_ENV
+        value: production
+      - key: DEBUG
+        value: "false"
+
+      # Secrets prompted securely in Render UI during Blueprint creation (copy from backend/.env):
+      - key: DATABASE_URL
+        sync: false
+      - key: DATABASE_URL_UNPOOLED
+        sync: false
+      - key: PAYPAL_CLIENT_ID
+        sync: false
+      - key: PAYPAL_CLIENT_SECRET
+        sync: false
+      - key: CLOUDINARY_CLOUD_NAME
+        sync: false
+      - key: CLOUDINARY_API_KEY
+        sync: false
+      - key: CLOUDINARY_API_SECRET
+        sync: false
+
+      # Strong 256-bit JWT secret generated automatically by Render:
+      - key: JWT_SECRET_KEY
+        generateValue: true
+
+      # Default Render frontend origin (if Render adds a suffix like -xxxx to your static site URL,
+      # update FRONTEND_URL and CORS_ORIGINS in fastapi-shop-api -> Environment after first deploy):
+      - key: FRONTEND_URL
+        value: https://fastapi-shop-web.onrender.com
+      - key: CORS_ORIGINS
+        value: https://fastapi-shop-web.onrender.com
+
+      # Redis URL injected automatically from the Key Value service below:
+      - key: REDIS_URL
+        fromService:
+          type: keyvalue
+          name: fastapi-shop-redis
+          property: connectionString
+
+      - key: CELERY_ENABLED
+        value: "false"
+      - key: PAYPAL_MODE
+        value: sandbox
+      - key: PAYPAL_CURRENCY
+        value: USD
+      - key: STORAGE_BACKEND
+        value: cloudinary
+
+  # ----------------------------------------------------------------------------
+  # 2. Vue 3 Frontend Static Site (Global CDN + SPA Router Fallback)
+  # ----------------------------------------------------------------------------
+  - type: web
+    name: fastapi-shop-web
+    runtime: static
+    rootDir: frontend
+    buildCommand: pnpm install && pnpm build
+    staticPublishPath: ./dist
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    envVars:
+      # Points to backend Web Service above (if Render adds a suffix like -xxxx to fastapi-shop-api,
+      # update VITE_API_BASE_URL in fastapi-shop-web -> Environment and click Manual Deploy):
+      - key: VITE_API_BASE_URL
+        value: https://fastapi-shop-api.onrender.com/api
+
+  # ----------------------------------------------------------------------------
+  # 3. Render Key Value (Managed Redis-compatible instance)
+  # ----------------------------------------------------------------------------
+  - type: keyvalue
+    name: fastapi-shop-redis
+    plan: free
+    maxmemoryPolicy: allkeys-lru
+    ipAllowList: []
