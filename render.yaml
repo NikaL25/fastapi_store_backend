@@ -1,10 +1,9 @@
 # ==============================================================================
-# Render Blueprint (render.yaml) — FastAPI Shop Full-Stack Production Setup
-# Provisions automatically in one click:
+# Render Blueprint (render.yaml) — FastAPI Store Backend Repository
+# Repository: NikaL25/fastapi_store_backend (root directory IS backend)
+# Provisions:
 #   1. fastapi-shop-api   (Python FastAPI Backend Web Service)
-#   2. fastapi-shop-web   (Vue 3 Static Site + SPA Rewrite Rule)
-#   3. fastapi-shop-redis (Render Key Value — Redis-compatible cache & limiter)
-# External Cloud Database: Neon Serverless PostgreSQL (via DATABASE_URL)
+#   2. fastapi-shop-redis (Render Key Value — Redis-compatible cache & limiter)
 # ==============================================================================
 
 services:
@@ -14,7 +13,6 @@ services:
   - type: web
     name: fastapi-shop-api
     runtime: python
-    rootDir: backend
     plan: free
     buildCommand: pip install --upgrade pip && pip install -r requirements.txt && alembic upgrade head
     startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT --proxy-headers
@@ -47,8 +45,7 @@ services:
       - key: JWT_SECRET_KEY
         generateValue: true
 
-      # Default Render frontend origin (if Render adds a suffix like -xxxx to your static site URL,
-      # update FRONTEND_URL and CORS_ORIGINS in fastapi-shop-api -> Environment after first deploy):
+      # Frontend origin (update in Environment tab if Render assigns a different static site URL):
       - key: FRONTEND_URL
         value: https://fastapi-shop-web.onrender.com
       - key: CORS_ORIGINS
@@ -71,26 +68,7 @@ services:
         value: cloudinary
 
   # ----------------------------------------------------------------------------
-  # 2. Vue 3 Frontend Static Site (Global CDN + SPA Router Fallback)
-  # ----------------------------------------------------------------------------
-  - type: web
-    name: fastapi-shop-web
-    runtime: static
-    rootDir: frontend
-    buildCommand: pnpm install && pnpm build
-    staticPublishPath: ./dist
-    routes:
-      - type: rewrite
-        source: /*
-        destination: /index.html
-    envVars:
-      # Points to backend Web Service above (if Render adds a suffix like -xxxx to fastapi-shop-api,
-      # update VITE_API_BASE_URL in fastapi-shop-web -> Environment and click Manual Deploy):
-      - key: VITE_API_BASE_URL
-        value: https://fastapi-shop-api.onrender.com/api
-
-  # ----------------------------------------------------------------------------
-  # 3. Render Key Value (Managed Redis-compatible instance)
+  # 2. Render Key Value (Managed Redis-compatible instance)
   # ----------------------------------------------------------------------------
   - type: keyvalue
     name: fastapi-shop-redis
