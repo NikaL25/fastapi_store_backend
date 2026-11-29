@@ -1,0 +1,28 @@
+# Core Web & API
+fastapi==0.136.1
+uvicorn==0.46.0
+pydantic==2.13.3
+pydantic-settings==2.14.0
+email-validator==2.4.0
+python-dotenv==1.2.2
+python-multipart==0.0.34
+
+# Database & Migrations (Neon PostgreSQL + SQLAlchemy 2.0)
+SQLAlchemy==2.0.49
+psycopg[binary]==3.3.9
+alembic==1.20.1
+
+# Security & Authentication (Argon2id + JWT)
+pwdlib[argon2]==0.4.2
+PyJWT==2.15.1
+
+# HTTP Client (PayPal REST API v2 & Cloud Uploads)
+httpx==0.29.0
+
+# Cache, Rate Limiting & Background Workers
+redis==8.2.0
+celery==5.7.0
+
+# Automated Testing
+pytest==9.2.0
+pytest-cov==7.1.0
